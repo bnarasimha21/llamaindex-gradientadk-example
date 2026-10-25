@@ -349,6 +349,10 @@ TOOLS = [
 # ============================================================================
 # ADK-Traced Functions
 # ============================================================================
+# Only these two functions carry trace decorators, and spans are recorded only
+# when the agent runs under the Gradient ADK. The knowledge base lookups inside
+# the tool functions above are not traced as separate retriever spans; they
+# show up inside the "tool_execution" span.
 
 @trace_tool("tool_execution")
 async def execute_tools(tool_calls: list) -> dict:

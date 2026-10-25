@@ -2,7 +2,7 @@
 
 RAG examples using:
 - [llama-index-llms-digitalocean-gradientai](https://pypi.org/project/llama-index-llms-digitalocean-gradientai/) - LlamaIndex LLM integration
-- [Gradient ADK](https://docs.digitalocean.com/products/gradient/) - Agent Development Kit for deployment & observability
+- [Gradient ADK](https://docs.digitalocean.com/products/gradient/) - Agent Development Kit: provides the `@entrypoint` wrapper and the `trace_*` decorators
 - Gradient AI Knowledge Base - Document retrieval for RAG
 
 ## Setup
@@ -43,6 +43,15 @@ Travel agent with multiple tools (search destinations, compare places, find expe
 ```bash
 python tool_calling_example.py
 ```
+
+## About tracing
+
+Both files decorate functions with `trace_retriever`, `trace_llm` and `trace_tool` from `gradient_adk`. Those decorators only record spans when the agent runs under the Gradient ADK (deployed, or launched with the ADK tooling). Running `python simple_example.py` directly just executes the functions; nothing is sent to a dashboard.
+
+What gets traced:
+
+- `simple_example.py`: the knowledge base search (retriever span), the LLM call (LLM span) and the response formatting (tool span). The LLM span records the call's input and output text; token usage is not attached because the function returns only the text.
+- `tool_calling_example.py`: only the tool dispatcher (`tool_execution`) and the model step (`agent_reasoning`). Individual knowledge base lookups are not separate retriever spans. The agent makes one tool-calling round, then one final answer call; it is not a multi-step loop.
 
 ## Resources
 

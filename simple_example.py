@@ -5,7 +5,8 @@ Travel Agent (Simple RAG): LlamaIndex GradientAI with Bucket List Knowledge Base
 This example demonstrates a travel-focused AI agent using a simple RAG approach:
 - Bucket List Travel Knowledge Base (bucketlisttravels.com)
 - LlamaIndex GradientAI for response generation
-- Gradient ADK for observability and tracing
+- Gradient ADK entrypoint and trace decorators (spans are only recorded when the
+  agent runs under the ADK, not when you run this file with plain python)
 
 This is the simpler version without tool calling - it directly searches the
 knowledge base and generates responses using the retrieved context.
@@ -13,7 +14,7 @@ knowledge base and generates responses using the retrieved context.
 Knowledge Base Source: https://www.bucketlisttravels.com/round-up/100-bucket-list-destinations
 
 It combines:
-- gradient_adk: For agent deployment with observability/tracing
+- gradient_adk: For agent deployment; trace_* decorators mark retriever/LLM/tool spans
 - llama-index-llms-digitalocean-gradientai: LlamaIndex LLM integration
 - gradient SDK: For Knowledge Base retrieval
 
@@ -60,8 +61,8 @@ async def search_knowledge_base(query: str, num_results: int = 5) -> List[str]:
     """
     Search the Bucket List Travel Knowledge Base for destinations and travel info.
     
-    This function is decorated with @trace_retriever to capture retrieval
-    operations in the ADK observability dashboard.
+    This function is decorated with @trace_retriever so that, when run under the
+    Gradient ADK, the retrieval is recorded as a span (query in, documents out).
     
     Args:
         query: The search query about travel destinations, experiences, or attractions
@@ -110,8 +111,9 @@ async def generate_response_with_context(
     """
     Generate a travel recommendation using LlamaIndex GradientAI with retrieved context.
     
-    This function is decorated with @trace_llm to capture LLM operations
-    including token usage in the ADK observability dashboard.
+    This function is decorated with @trace_llm so that, when run under the
+    Gradient ADK, the LLM call is recorded as a span with its input and output.
+    It returns only the text, so no token usage is attached to the span.
     
     Args:
         query: The user's travel question or destination query
@@ -121,7 +123,9 @@ async def generate_response_with_context(
     Returns:
         Generated travel recommendation string
     """
-    system_prompt = """You are an expert travel agent specializing in bucket list destinations. 
+    # The caller's system_prompt (from the request's 'system_prompt' field) wins;
+    # this default only applies when none is given.
+    system_prompt = system_prompt or """You are an expert travel agent specializing in bucket list destinations. 
 You have access to a comprehensive database of the world's top 100+ bucket list destinations 
 from bucketlisttravels.com. Provide helpful, enthusiastic travel advice based on the knowledge 
 base results. Keep responses concise but informative. Don't use markdown formatting."""
@@ -156,8 +160,8 @@ async def format_response(content: str, include_sources: bool = True) -> dict:
     """
     Format the final travel recommendation with metadata.
     
-    This function is decorated with @trace_tool to capture tool execution
-    in the ADK observability dashboard.
+    This function is decorated with @trace_tool so that, when run under the
+    Gradient ADK, the call is recorded as a tool span.
     
     Args:
         content: The generated travel recommendation content
